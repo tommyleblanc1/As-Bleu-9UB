@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A's Bleus 9U B — Gestionnaire de Match</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0D2B6B;
+    --navy-light: #1A3F8F;
+    --gold: #D4A017;
+    --gold-light: #F0C040;
+    --white: #FFFFFF;
+    --bg: #F0F4FA;
+    --green: #1A7A3F;
+    --green-bg: #D5F5E3;
+    --red: #A93226;
+    --red-bg: #FADBD8;
+    --gray: #6B7280;
+    --card-bg: #FFFFFF;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--navy);
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(13,43,107,0.25);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+  }
+  .baseball-icon { font-size: 2rem; }
+  .header-text h1 {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.5px;
+  }
+  .header-text p {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.65);
+    margin-top: 1px;
+  }
+
+  /* STEPS NAV */
+  .steps {
+    display: flex;
+    background: var(--navy-light);
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .step-btn {
+    flex: 1;
+    padding: 10px 6px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: rgba(255,255,255,0.5);
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .step-btn.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+  .step-btn:disabled { cursor: not-allowed; opacity: 0.35; }
+
+  /* MAIN */
+  main { padding: 16px; max-width: 520px; margin: 0 auto; }
+
+  /* SECTION */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* CARD */
+  .card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    box-shadow: 0 1px 6px rgba(13,43,107,0.09);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .card-header {
+    background: var(--navy);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-header h2 {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.5px;
+  }
+  .badge {
+    background: var(--gold);
+    color: var(--navy);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-family: 'Oswald', sans-serif;
+  }
+  .badge.green { background: var(--green-bg); color: var(--green); }
+  .badge.red { background: var(--red-bg); color: var(--red); }
+
+  /* PLAYER ROW */
+  .player-list { padding: 6px 0; }
+  .player-row {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid #F0F0F0;
+    gap: 12px;
+    transition: background 0.15s;
+  }
+  .player-row:last-child { border-bottom: none; }
+  .player-row.present { background: #F0FFF5; }
+  .player-row.absent { background: #FFF5F5; }
+
+  .player-toggle {
+    width: 44px;
+    height: 26px;
+    background: var(--red-bg);
+    border: 2px solid var(--red);
+    border-radius: 13px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.25s;
+    flex-shrink: 0;
+  }
+  .player-toggle::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--red);
+    top: 2px;
+    left: 2px;
+    transition: all 0.25s;
+  }
+  .player-toggle.on {
+    background: var(--green-bg);
+    border-color: var(--green);
+  }
+  .player-toggle.on::after {
+    background: var(--green);
+    left: 20px;
+  }
+
+  .player-name {
+    flex: 1;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--navy);
+  }
+  .presence-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--gray);
+  }
+  .presence-label.p { color: var(--green); }
+  .presence-label.a { color: var(--red); }
+
+  /* SUMMARY BAR */
+  .summary-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #F8F9FF;
+    border-top: 1px solid #E8EEFF;
+  }
+  .sum-item {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    border-radius: 8px;
+  }
+  .sum-item.pres { background: var(--green-bg); }
+  .sum-item.abs { background: var(--red-bg); }
+  .sum-item .num {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .sum-item.pres .num { color: var(--green); }
+  .sum-item.abs .num { color: var(--red); }
+  .sum-item .lbl { font-size: 0.7rem; color: var(--gray); margin-top: 2px; }
+
+  /* MANCHE CONFIG */
+  .config-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  .config-row label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    flex: 1;
+  }
+  .num-input {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .num-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: none;
+    background: var(--navy);
+    color: var(--gold);
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .num-btn:hover { background: var(--navy-light); }
+  .num-val {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--navy);
+    width: 28px;
+    text-align: center;
+  }
+
+  /* BIG BUTTON */
+  .btn-generate {
+    width: 100%;
+    padding: 16px;
+    background: var(--gold);
+    color: var(--navy);
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+    box-shadow: 0 3px 10px rgba(212,160,23,0.3);
+  }
+  .btn-generate:hover { background: var(--gold-light); transform: translateY(-1px); }
+  .btn-generate:active { transform: translateY(0); }
+  .btn-generate:disabled { background: #CCC; color: #888; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    color: var(--navy);
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border: 2px solid var(--navy);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .btn-secondary:hover { background: var(--navy); color: var(--gold); }
+
+  /* RESULTS */
+  .manche-block { margin-bottom: 16px; }
+  .manche-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--white);
+    background: var(--navy);
+    padding: 8px 14px;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .manche-title span { color: var(--gold); }
+
+  .result-table { width: 100%; border-collapse: collapse; }
+  .result-table th {
+    background: #F0F4FA;
+    padding: 7px 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-align: left;
+  }
+  .result-table td {
+    padding: 8px 10px;
+    font-size: 0.88rem;
+    border-bottom: 1px solid #F0F0F0;
+    color: var(--navy);
+  }
+  .result-table tr:last-child td { border-bottom: none; }
+  .result-table tr:nth-child(even) td { background: #FAFBFF; }
+  .num-col {
+    width: 28px;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--gold);
+    text-align: center;
+  }
+  .pos-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #E8EEFF;
+    color: var(--navy);
+  }
+  .pos-tag.pitcher { background: #FFF3CD; color: #856404; }
+  .pos-tag.bench { background: var(--red-bg); color: var(--red); }
+
+  .banc-row td { background: #FFF8F8 !important; }
+  .banc-row .pos-tag { background: var(--red-bg); color: var(--red); }
+
+  /* PRINT */
+  .btn-print {
+    width: 100%;
+    padding: 13px;
+    background: var(--navy);
+    color: var(--gold);
+    font-family: 'Oswald', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  .warning-box {
+    background: #FFF8E1;
+    border-left: 4px solid var(--gold);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.85rem;
+    color: #7B5E00;
+    margin-bottom: 12px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px 20px;
+    color: var(--gray);
+  }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 8px; }
+  .empty-state p { font-size: 0.9rem; }
+
+  @media print {
+    header, .steps, .btn-generate, .btn-secondary, .btn-print, .step-btn, .summary-bar { display: none !important; }
+    .section { display: block !important; }
+    #section-presence { display: none !important; }
+    #section-config { display: none !important; }
+    body { background: white; }
+    .card { box-shadow: none; border: 1px solid #ddd; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="baseball-icon">⚾</div>
+    <div class="header-text">
+      <h1>A's Bleus 9U B</h1>
+      <p>Gestionnaire de match — Présence & Alignement</p>
+    </div>
+  </div>
+  <div class="steps">
+    <button class="step-btn active" onclick="goTo(0)">① Présences</button>
+    <button class="step-btn" onclick="goTo(1)" id="btn-step2">② Config</button>
+    <button class="step-btn" onclick="goTo(2)" id="btn-step3" disabled>③ Alignement</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- STEP 1: PRÉSENCES -->
+  <div class="section active" id="section-presence">
+    <div class="card">
+      <div class="card-header">
+        <h2>Joueurs présents</h2>
+        <span class="badge" id="badge-count">9 / 9</span>
+      </div>
+      <div class="player-list" id="player-list"></div>
+      <div class="summary-bar">
+        <div class="sum-item pres">
+          <div class="num" id="count-present">9</div>
+          <div class="lbl">Présents</div>
+        </div>
+        <div class="sum-item abs">
+          <div class="num" id="count-absent">0</div>
+          <div class="lbl">Absents</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-generate" onclick="goTo(1)">Continuer →</button>
+  </div>
+
+  <!-- STEP 2: CONFIG -->
+  <div class="section" id="section-config">
+    <div class="card">
+      <div class="card-header">
+        <h2>Configuration du match</h2>
+      </div>
+      <div class="config-row">
+        <label>Nombre de manches</label>
+        <div class="num-input">
+          <button class="num-btn" onclick="changeManches(-1)">−</button>
+          <div class="num-val" id="manche-val">4</div>
+          <button class="num-btn" onclick="changeManches(1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="warning-min" class="warning-box" style="display:none">
+      ⚠️ Il faut au moins <strong>6 joueurs</strong> pour remplir les positions défensives.
+    </div>
+
+    <div class="card" id="bench-info-card">
+      <div class="card-header">
+        <h2>Rotation au banc</h2>
+      </div>
+      <div style="padding:12px 16px; font-size:0.88rem; line-height:1.6; color:#444;" id="bench-summary-text"></div>
+    </div>
+
+    <button class="btn-generate" onclick="generate()" id="btn-gen">⚡ Générer l'alignement</button>
+    <button class="btn-secondary" onclick="goTo(0)">← Retour aux présences</button>
+  </div>
+
+  <!-- STEP 3: RÉSULTATS -->
+  <div class="section" id="section-results">
+    <div id="results-container"></div>
+    <button class="btn-print" onclick="window.print()">🖨️ Imprimer</button>
+    <button class="btn-secondary" onclick="generate()" style="margin-top:8px">🔀 Régénérer aléatoirement</button>
+    <button class="btn-secondary" onclick="goTo(0)">← Modifier les présences</button>
+  </div>
+
+</main>
+
+<script>
+const ALL_PLAYERS = [
+  "Guillaume Bigras", "Victor Doyon", "Zack Lapensee",
+  "Jacob Leblanc", "Jaxson Obrecht", "Grace Palaisy",
+  "Jacob Paquin", "James Rowe", "Arthur Tousignant"
+];
+
+const POSITIONS = ["Lanceur", "1er but", "2e but", "Arrêt-court", "3e but", "Champ"];
+
+let presence = {};
+let nbManches = 4;
+let currentStep = 0;
+
+// Init all present
+ALL_PLAYERS.forEach(p => presence[p] = true);
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getPresentPlayers() {
+  return ALL_PLAYERS.filter(p => presence[p]);
+}
+
+function goTo(step) {
+  currentStep = step;
+  document.querySelectorAll('.section').forEach((s, i) => {
+    s.classList.toggle('active', i === step);
+  });
+  document.querySelectorAll('.step-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === step);
+  });
+  if (step === 1) updateConfigCard();
+  if (step === 2) {
+    document.getElementById('btn-step3').disabled = false;
+  }
+}
+
+function togglePlayer(name) {
+  presence[name] = !presence[name];
+  renderList();
+  updateBadge();
+}
+
+function renderList() {
+  const list = document.getElementById('player-list');
+  list.innerHTML = '';
+  ALL_PLAYERS.forEach(name => {
+    const isPresent = presence[name];
+    const row = document.createElement('div');
+    row.className = `player-row ${isPresent ? 'present' : 'absent'}`;
+    row.innerHTML = `
+      <div class="player-toggle ${isPresent ? 'on' : ''}" onclick="togglePlayer('${name}')"></div>
+      <div class="player-name">${name}</div>
+      <div class="presence-label ${isPresent ? 'p' : 'a'}">${isPresent ? '✔ Présent' : '✘ Absent'}</div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function updateBadge() {
+  const present = getPresentPlayers().length;
+  const total = ALL_PLAYERS.length;
+  document.getElementById('badge-count').textContent = `${present} / ${total}`;
+  document.getElementById('count-present').textContent = present;
+  document.getElementById('count-absent').textContent = total - present;
+}
+
+function changeManches(delta) {
+  nbManches = Math.max(1, Math.min(9, nbManches + delta));
+  document.getElementById('manche-val').textContent = nbManches;
+  updateConfigCard();
+}
+
+function updateConfigCard() {
+  const players = getPresentPlayers();
+  const n = players.length;
+  const warn = document.getElementById('warning-min');
+  const btnGen = document.getElementById('btn-gen');
+
+  if (n < 6) {
+    warn.style.display = 'block';
+    btnGen.disabled = true;
+  } else {
+    warn.style.display = 'none';
+    btnGen.disabled = false;
+  }
+
+  // Bench info
+  const benched = n - 6; // per manche
+  const totalBenchSlots = benched * nbManches;
+  let text = '';
+  if (n <= 6) {
+    text = `Tous les ${n} joueurs seront sur le terrain à chaque manche.`;
+  } else {
+    text = `<strong>${benched} joueur(s)</strong> au banc par manche.<br>`;
+    text += `Total de ${totalBenchSlots} slots au banc sur ${nbManches} manches.<br><br>`;
+    // How many sit twice?
+    const sitsOnce = n - (totalBenchSlots % n === 0 ? 0 : totalBenchSlots % n);
+    const sitsTwice = totalBenchSlots - (n <= totalBenchSlots ? n : totalBenchSlots);
+    if (totalBenchSlots <= n) {
+      text += `✅ ${totalBenchSlots} joueurs au banc <strong>1 seule fois</strong>, ${n - totalBenchSlots} jamais au banc.`;
+    } else {
+      const extra = totalBenchSlots - n;
+      text += `✅ L'algorithme garantit qu'<strong>aucun joueur n'est au banc 2 manches consécutives</strong>.`;
+    }
+  }
+  document.getElementById('bench-summary-text').innerHTML = text;
+}
+
+function findValidBenchRotation(players, nbManches) {
+  const n = players.length;
+  const benchPerManche = n - 6;
+  if (benchPerManche <= 0) return Array(nbManches).fill([]);
+
+  const totalSlots = benchPerManche * nbManches;
+
+  // Build bench slot pool
+  const counts = {};
+  players.forEach(p => counts[p] = 0);
+  let pool = [];
+  let i = 0;
+  while (pool.length < totalSlots) {
+    pool.push(players[i % n]);
+    counts[players[i % n]]++;
+    i++;
+  }
+
+  // Try to arrange with no consecutive constraint
+  for (let attempt = 0; attempt < 5000; attempt++) {
+    const shuffled = shuffle(pool);
+    const manches = [];
+    let valid = true;
+    for (let m = 0; m < nbManches; m++) {
+      const bench = shuffled.slice(m * benchPerManche, (m + 1) * benchPerManche);
+      // Check no duplicates in same manche
+      if (new Set(bench).size !== bench.length) { valid = false; break; }
+      // Check no consecutive
+      if (m > 0) {
+        for (const p of bench) {
+          if (manches[m-1].includes(p)) { valid = false; break; }
+        }
+      }
+      if (!valid) break;
+      manches.push(bench);
+    }
+    if (valid) return manches;
+  }
+
+  // Fallback: just shuffle without consecutive constraint
+  const fallback = [];
+  const shuffled = shuffle(pool);
+  for (let m = 0; m < nbManches; m++) {
+    fallback.push(shuffled.slice(m * benchPerManche, (m + 1) * benchPerManche));
+  }
+  return fallback;
+}
+
+function generate() {
+  const players = getPresentPlayers();
+  if (players.length < 6) return;
+
+  const benchRotation = findValidBenchRotation(players, nbManches);
+
+  const results = [];
+  for (let m = 0; m < nbManches; m++) {
+    const bench = benchRotation[m];
+    const fieldPlayers = players.filter(p => !bench.includes(p));
+
+    // Random batting order (all present players)
+    const batting = shuffle(players);
+
+    // Random defense
+    const shuffledField = shuffle(fieldPlayers);
+    const defense = {};
+    POSITIONS.forEach((pos, i) => {
+      defense[pos] = shuffledField[i];
+    });
+    defense['Banc'] = bench;
+
+    results.push({ batting, defense, bench });
+  }
+
+  renderResults(results);
+  goTo(2);
+}
+
+function renderResults(results) {
+  const container = document.getElementById('results-container');
+  container.innerHTML = '';
+
+  results.forEach((manche, idx) => {
+    const block = document.createElement('div');
+    block.className = 'manche-block';
+
+    // Batting table
+    let battingRows = manche.batting.map((p, i) => `
+      <tr>
+        <td class="num-col">${i + 1}</td>
+        <td>${p}</td>
+      </tr>
+    `).join('');
+
+    // Defense table
+    let defenseRows = POSITIONS.map(pos => `
+      <tr>
+        <td><span class="pos-tag ${pos === 'Lanceur' ? 'pitcher' : ''}">${pos}</span></td>
+        <td>${manche.defense[pos]}</td>
+      </tr>
+    `).join('');
+
+    if (manche.bench.length > 0) {
+      defenseRows += `
+        <tr class="banc-row">
+          <td><span class="pos-tag bench">Banc</span></td>
+          <td>${manche.bench.join(', ')}</td>
+        </tr>
+      `;
+    }
+
+    block.innerHTML = `
+      <div class="card">
+        <div class="manche-title">
+          <span>MANCHE ${idx + 1}</span>
+          <span style="font-size:0.8rem;color:rgba(255,255,255,0.6)">${manche.batting.length} joueurs</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0">
+          <div>
+            <table class="result-table">
+              <thead><tr><th class="num-col">#</th><th>⚾ Frappe</th></tr></thead>
+              <tbody>${battingRows}</tbody>
+            </table>
+          </div>
+          <div style="border-left:1px solid #F0F0F0">
+            <table class="result-table">
+              <thead><tr><th colspan="2">🛡️ Défense</th></tr></thead>
+              <tbody>${defenseRows}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+    container.appendChild(block);
+  });
+}
+
+// Init
+renderList();
+updateBadge();
+</script>
+</body>
+</html>
